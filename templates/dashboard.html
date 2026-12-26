@@ -1,0 +1,2074 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SmartBus - Chennai Dashboard</title>
+
+    <link rel="stylesheet"
+          href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            color: #142B4A;
+            background: #EFF6FC;
+            font-size: 17px;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+
+        .sidebar {
+            width: 255px;
+            flex-shrink: 0;
+            padding: 30px 20px;
+            background: #12345A;
+            color: white;
+        }
+
+        .logo {
+            font-size: 27px;
+            font-weight: 800;
+            margin-bottom: 55px;
+        }
+
+        .logo span {
+            color: #5EEAD4;
+        }
+
+        .menu-title {
+            font-size: 14px;
+            color: #C5D6E8;
+            letter-spacing: 1px;
+            margin-bottom: 20px;
+        }
+
+        .menu a {
+            display: block;
+            text-decoration: none;
+            color: white;
+            font-size: 17px;
+            font-weight: 600;
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .menu a:hover,
+        .menu a.active {
+            background: #176B87;
+        }
+
+        /* MAIN CONTENT */
+
+        .main {
+            flex: 1;
+            min-width: 0;
+            padding: 30px;
+        }
+
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            gap: 15px;
+        }
+
+        .topbar h2 {
+            font-size: 30px;
+            color: #12345A;
+        }
+
+        .topbar p {
+            color: #405875;
+            font-size: 16px;
+            margin-top: 8px;
+        }
+
+        .profile {
+            background: white;
+            border: 1px solid #C7D8E8;
+            padding: 14px 20px;
+            border-radius: 30px;
+            color: #12345A;
+            font-weight: bold;
+        }
+
+        /* WELCOME */
+
+        .welcome {
+            padding: 35px;
+            border-radius: 18px;
+            margin-bottom: 25px;
+            background: linear-gradient(110deg, #12345A, #176B87);
+            color: white;
+            box-shadow: 0 8px 22px rgba(18,52,90,0.15);
+        }
+
+        .welcome h1 {
+            font-size: 32px;
+            margin-bottom: 15px;
+        }
+
+        .welcome p {
+            font-size: 18px;
+            line-height: 1.7;
+        }
+
+        .tag {
+            display: inline-block;
+            margin-top: 18px;
+            background: #D7F7EF;
+            color: #075B4D;
+            padding: 11px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .section-title {
+            font-size: 24px;
+            color: #12345A;
+            margin: 25px 0 15px;
+        }
+
+        /* OVERVIEW CARDS */
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 25px;
+        }
+
+        .card {
+            padding: 23px;
+            border-radius: 15px;
+            background: white;
+            border: 1px solid #D6E3EF;
+            box-shadow: 0 5px 15px rgba(18,52,90,0.07);
+        }
+
+        .card-icon {
+            font-size: 32px;
+            margin-bottom: 12px;
+        }
+
+        .card h3 {
+            font-size: 18px;
+            color: #304B68;
+            margin-bottom: 10px;
+        }
+
+        .card h2 {
+            font-size: 26px;
+            color: #075B83;
+            margin-bottom: 8px;
+        }
+
+        .card p {
+            font-size: 15px;
+            color: #405875;
+            line-height: 1.5;
+        }
+
+        /* CROWD MONITORING */
+
+        .crowd-indicator {
+            display: inline-block;
+            padding: 9px 15px;
+            border-radius: 20px;
+            font-size: 15px;
+            font-weight: bold;
+            margin: 8px 0;
+        }
+
+        .crowd-low {
+            background: #D7F7EF;
+            color: #075B4D;
+        }
+
+        .crowd-medium {
+            background: #FEF3C7;
+            color: #92400E;
+        }
+
+        .crowd-high {
+            background: #FEE2E2;
+            color: #991B1B;
+        }
+
+        .crowd-progress {
+            width: 100%;
+            height: 12px;
+            background: #E2E8F0;
+            border-radius: 10px;
+            margin: 12px 0;
+            overflow: hidden;
+        }
+
+        .crowd-progress-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 10px;
+            transition: width 0.4s ease;
+        }
+
+        .crowd-alert-message {
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 8px;
+        }
+
+        /* PASSENGER INFORMATION */
+        /* PASSENGER NOTIFICATION */
+
+.passenger-notification {
+    background: #fff3cd;
+    color: #856404;
+    border-left: 5px solid #ff9800;
+    padding: 15px 20px;
+    margin: 15px 0;
+    border-radius: 8px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    animation: notificationPulse 1.5s ease-in-out;
+}
+
+.passenger-notification.high {
+    background: #ffe0e0;
+    color: #b00020;
+    border-left-color: #e53935;
+}
+
+@keyframes notificationPulse {
+    from {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+        /* AI CROWD PREDICTION */
+
+.prediction-card {
+    background: linear-gradient(135deg, #12345A, #176B87);
+    color: white;
+    padding: 25px;
+    border-radius: 15px;
+    margin: 20px 0;
+    box-shadow: 0 5px 18px rgba(18,52,90,0.15);
+}
+
+.prediction-card h3 {
+    color: white;
+    font-size: 21px;
+    margin-bottom: 18px;
+}
+
+.prediction-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+}
+
+.prediction-item {
+    background: rgba(255,255,255,0.13);
+    padding: 18px;
+    border-radius: 12px;
+}
+
+.prediction-item p {
+    color: #D7F7EF;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+
+.prediction-item h2 {
+    color: white;
+    font-size: 25px;
+}
+
+.prediction-message {
+    margin-top: 18px;
+    padding: 13px;
+    background: rgba(255,255,255,0.15);
+    border-radius: 9px;
+    font-weight: bold;
+}
+
+@media (max-width: 650px) {
+    .prediction-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+        .passenger-info {
+            margin-top: 12px;
+            padding: 12px;
+            background: #F2F8FC;
+            border-radius: 10px;
+            color: #304B68;
+            line-height: 1.8;
+        }
+
+        /* ROUTE SEARCH */
+
+        .route-search-section {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 25px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        }
+
+        .route-search-heading h2 {
+            color: #102a43;
+            margin-bottom: 6px;
+        }
+
+        .route-search-heading p {
+            color: #64748b;
+            margin-bottom: 22px;
+        }
+
+        .route-search-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 15px;
+            align-items: end;
+        }
+
+        .search-input {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .search-input label {
+            font-weight: 600;
+            color: #243b53;
+        }
+
+        .search-input input {
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            width: 100%;
+        }
+
+        .search-input input:focus {
+            border-color: #0d9488;
+        }
+
+        .route-search-form button {
+            background: #0d9488;
+            color: white;
+            border: none;
+            padding: 14px 22px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .route-search-form button:hover {
+            background: #0f766e;
+        }
+
+        .route-search-result {
+            margin-top: 20px;
+            color: #243b53;
+            line-height: 1.8;
+        }
+
+        /* ARRIVAL ALERT */
+
+        .bus-arrival-alert {
+            display: none;
+            align-items: center;
+            gap: 15px;
+            background: #FEF3C7;
+            border: 1px solid #FACC15;
+            border-left: 6px solid #EAB308;
+            padding: 18px;
+            border-radius: 10px;
+            margin-top: 18px;
+        }
+
+        .alert-icon {
+            font-size: 28px;
+        }
+
+        .bus-arrival-alert h3 {
+            color: #854D0E;
+            margin-bottom: 5px;
+        }
+
+        .bus-arrival-alert p {
+            color: #92400E;
+            font-size: 15px;
+        }
+
+        /* ROUTE INFORMATION */
+
+        .route-info {
+            background: white;
+            border: 1px solid #D6E3EF;
+            border-radius: 15px;
+            padding: 24px;
+            box-shadow: 0 5px 15px rgba(18,52,90,0.06);
+        }
+
+        .route-heading {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .route-heading h3 {
+            font-size: 21px;
+            color: #12345A;
+        }
+
+        .route-badge {
+            background: #D7F7EF;
+            color: #075B4D;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .route-endpoints {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .endpoint-card {
+            padding: 18px;
+            border-radius: 11px;
+            background: #F2F8FC;
+            border: 1px solid #D6E3EF;
+        }
+
+        .endpoint-card h4 {
+            font-size: 15px;
+            color: #52636A;
+            margin-bottom: 10px;
+        }
+
+        .endpoint-card p {
+            font-size: 19px;
+            font-weight: bold;
+            color: #087F70;
+        }
+
+        .stop-list {
+            margin-top: 20px;
+            line-height: 1.8;
+            color: #304B68;
+        }
+
+        .stop-list ol {
+            padding-left: 25px;
+            margin-top: 10px;
+        }
+
+        /* LIVE BUS INFORMATION */
+
+        .bus-live-info {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 13px;
+            margin-top: 15px;
+        }
+
+        .live-card {
+            background: white;
+            padding: 17px 13px;
+            border-radius: 12px;
+            border: 1px solid #D6E3EF;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+            min-width: 0;
+        }
+
+        .live-card h3 {
+            font-size: 14px;
+            color: #52636A;
+            margin-bottom: 12px;
+        }
+
+        .live-card p {
+            font-size: 17px;
+            font-weight: bold;
+            color: #087F70;
+            overflow-wrap: anywhere;
+        }
+
+        /* BUS CONTROLS */
+
+        .bus-controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 18px 0 12px;
+        }
+
+        .bus-controls button {
+            padding: 12px 22px;
+            border: none;
+            border-radius: 8px;
+            background: #087F70;
+            color: white;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .bus-controls button:hover {
+            opacity: 0.85;
+        }
+
+        .bus-controls button.pause {
+            background: #D99B20;
+        }
+
+        .bus-controls button.reset {
+            background: #12345A;
+        }
+
+        #busStatus {
+            font-size: 16px;
+            font-weight: 600;
+            color: #087F70;
+            margin-bottom: 12px;
+        }
+
+        /* MAP */
+
+        .map-section {
+            background: white;
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid #D6E3EF;
+            box-shadow: 0 5px 15px rgba(18,52,90,0.06);
+        }
+
+        #busMap {
+            width: 100%;
+            height: 540px;
+            border-radius: 12px;
+            z-index: 1;
+        }
+
+        .moving-bus-icon {
+            background: transparent;
+            border: none;
+        }
+
+        /* FOOTER */
+
+        .footer {
+            text-align: center;
+            color: #405875;
+            font-size: 14px;
+            margin-top: 25px;
+            padding: 15px;
+        }
+
+        @media (max-width: 1100px) {
+            .bus-live-info {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 210px;
+            }
+
+            .main {
+                padding: 22px;
+            }
+
+            .route-search-form {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .container {
+                display: block;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .logo {
+                margin-bottom: 20px;
+            }
+
+            .menu a {
+                display: inline-block;
+                padding: 12px;
+            }
+
+            .main {
+                padding: 18px;
+            }
+
+            .topbar {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .stats,
+            .route-endpoints,
+            .route-search-form {
+                grid-template-columns: 1fr;
+            }
+
+            .bus-live-info {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+
+            #busMap {
+                height: 420px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- SIDEBAR -->
+
+    <aside class="sidebar">
+
+        <div class="logo">🚌 Smart<span>Bus</span></div>
+
+        <div class="menu-title">MAIN MENU</div>
+
+        <nav class="menu">
+
+            <a href="#overview" class="active">⌂ Dashboard</a>
+
+            <a href="#tracking">📍 Bus Tracking</a>
+
+            <a href="#crowd">👥 Crowd Monitoring</a>
+
+            <a href="#find-bus">🔍 Find Bus</a>
+
+        </nav>
+
+    </aside>
+
+    <!-- MAIN DASHBOARD -->
+
+    <main class="main" id="overview">
+
+        <div class="topbar">
+
+            <div>
+                <h2>Dashboard</h2>
+                <p>Welcome to your SmartBus passenger portal.</p>
+            </div>
+
+            <div class="profile">
+                👤 {{ request.user.first_name|default:request.user.username }}
+            </div>
+
+        </div>
+
+        <!-- WELCOME -->
+
+        <section class="welcome">
+
+            <h1>
+                Hello, {{ request.user.first_name|default:request.user.username }}! 👋
+            </h1>
+
+            <p>
+                Making Chennai public transportation smarter,
+                safer and more convenient through intelligent technology.
+            </p>
+
+            <span class="tag">
+                ✦ SMART PUBLIC TRANSPORT SYSTEM
+            </span>
+
+        </section>
+
+        <!-- TRAVEL OVERVIEW -->
+
+        <h2 class="section-title">Your Travel Overview</h2>
+
+        <section class="stats">
+
+            <div class="card">
+
+                <div class="card-icon">🚌</div>
+
+                <h3>Selected Bus Route</h3>
+
+                {% if routes %}
+                    <h2>{{ routes.0.route_number }}</h2>
+                    <p>{{ routes.0.bus.bus_number }}</p>
+                {% else %}
+                    <h2>No Route</h2>
+                    <p>No bus route available.</p>
+                {% endif %}
+
+            </div>
+
+            <!-- CROWD MONITORING CARD -->
+
+            <div class="card" id="crowd">
+
+                <div class="card-icon">👥</div>
+
+                <h3>Bus Crowd Level</h3>
+
+                {% if routes %}
+
+                    <h2 id="crowdLevel">Loading...</h2>
+
+                    <div class="crowd-progress">
+                        <div class="crowd-progress-bar"
+                             id="crowdProgressBar"></div>
+                    </div>
+
+                    <span id="crowdIndicator"
+                          class="crowd-indicator">
+                        Checking crowd...
+                    </span>
+
+                    <!-- PASSENGER INFORMATION -->
+
+                    <div class="passenger-info">
+
+                        <p>
+                            <strong>Passengers:</strong>
+
+                            <span id="passengerCount">
+                                {{ routes.0.bus.current_passengers }}
+                            </span>
+
+                            /
+
+                            <span id="busCapacity">
+                                {{ routes.0.bus.capacity }}
+                            </span>
+                        </p>
+
+                        <p id="crowdMessage">
+                            Checking crowd level...
+                        </p>
+
+                    </div>
+<!-- PASSENGER NOTIFICATION -->
+
+<div id="passengerNotification"
+     class="passenger-notification"
+     style="display: none;">
+
+    <span id="notificationIcon">⚠️</span>
+
+    <span id="notificationText"></span>
+
+</div>
+                    <p id="crowdAlertMessage"
+                       class="crowd-alert-message"></p>
+                       <!-- AI CROWD PREDICTION -->
+
+<div class="prediction-card">
+
+    <h3>🤖 AI Crowd Prediction</h3>
+
+    <div class="prediction-grid">
+
+        <div class="prediction-item">
+            <p>Predicted Passengers</p>
+            <h2 id="predictedPassengers">-- / --</h2>
+        </div>
+
+        <div class="prediction-item">
+            <p>Predicted Occupancy</p>
+            <h2 id="predictedOccupancy">--%</h2>
+        </div>
+
+        <div class="prediction-item">
+            <p>Predicted Crowd Level</p>
+            <h2 id="predictedCrowdStatus">--</h2>
+        </div>
+
+    </div>
+
+    <div class="prediction-message" id="predictionMessage">
+        Waiting for prediction...
+    </div>
+
+</div>
+
+                {% else %}
+
+                    <h2>No Data</h2>
+
+                {% endif %}
+
+            </div>
+
+        </section>
+
+        {% if routes %}
+
+        <!-- FIND YOUR BUS -->
+
+        <!-- FIND YOUR BUS -->
+
+        <section class="route-search-section" id="find-bus">
+
+            <div class="route-search-heading">
+                <h2>Find Your Bus</h2>
+                <p>Enter your starting point and destination.</p>
+            </div>
+
+            <form method="GET"
+                  action="{% url 'passenger_dashboard' %}"
+                  class="route-search-form">
+
+                <div class="search-input">
+
+                    <label for="originInput">From</label>
+
+                    <select name="source"
+                            id="originInput"
+                            required
+                            style="padding:13px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;">
+
+                        <option value="">Select starting point</option>
+
+                        {% for stop in routes.0.stops.all %}
+
+                            <option value="{{ stop.stop_name }}"
+                                {% if search_source == stop.stop_name %}selected{% endif %}>
+                                {{ stop.stop_name }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <div class="search-input">
+
+                    <label for="destinationInput">To</label>
+
+                    <select name="destination"
+                            id="destinationInput"
+                            required
+                            style="padding:13px;border:1px solid #cbd5e1;border-radius:8px;font-size:15px;">
+
+                        <option value="">Select destination</option>
+
+                        {% for stop in routes.0.stops.all %}
+
+                            <option value="{{ stop.stop_name }}"
+                                {% if search_destination == stop.stop_name %}selected{% endif %}>
+                                {{ stop.stop_name }}
+                            </option>
+
+                        {% endfor %}
+
+                    </select>
+
+                </div>
+
+                <button type="submit">
+                    Find My Bus
+                </button>
+
+            </form>
+
+            <!-- SEARCH RESULTS -->
+
+            {% if search_performed %}
+
+                <div class="route-search-result">
+
+                    {% if search_results %}
+
+                        <h3 style="margin-bottom:15px;color:#087F70;">
+                            Available Bus Routes
+                        </h3>
+
+                        {% for result in search_results %}
+
+                            <div class="card" style="margin-bottom:15px;">
+
+                                <h3>🚌 Route {{ result.route.route_number }}</h3>
+
+                                <p>
+                                    <strong>Bus Number:</strong>
+                                    {{ result.bus.bus_number }}
+                                </p>
+
+                                <p>
+                                    <strong>Bus Name:</strong>
+                                    {{ result.bus.bus_name }}
+                                </p>
+
+                                <p>
+                                    <strong>From:</strong>
+                                    {{ result.source }}
+                                </p>
+
+                                <p>
+                                    <strong>To:</strong>
+                                    {{ result.destination }}
+                                </p>
+
+                                <p>
+                                    <strong>Passengers:</strong>
+                                    {{ result.bus.current_passengers }}
+                                    /
+                                    {{ result.bus.capacity }}
+                                </p>
+
+                                <p>
+                                    <strong>Occupancy:</strong>
+                                    {{ result.occupancy }}%
+                                </p>
+
+                                <p>
+                                    <strong>Crowd Level:</strong>
+
+                                    {% if result.crowd_status == "Low" %}
+
+                                        <span class="crowd-indicator crowd-low">
+                                            Low
+                                        </span>
+
+                                    {% elif result.crowd_status == "Medium" %}
+
+                                        <span class="crowd-indicator crowd-medium">
+                                            Medium
+                                        </span>
+
+                                    {% else %}
+
+                                        <span class="crowd-indicator crowd-high">
+                                            High
+                                        </span>
+
+                                    {% endif %}
+
+                                </p>
+
+                                <div class="stop-list">
+
+                                    <strong>Stops on Your Journey:</strong>
+
+                                    <ol>
+
+                                        {% for stop in result.stops_between %}
+
+                                            <li>{{ stop.stop_name }}</li>
+
+                                        {% endfor %}
+
+                                    </ol>
+
+                                </div>
+
+                            </div>
+
+                        {% endfor %}
+
+                    {% else %}
+
+                        <div class="card">
+
+                            <h3 style="color:#991B1B;">
+                                No Bus Found
+                            </h3>
+
+                            <p>
+                                No bus route was found between
+                                {{ search_source }} and
+                                {{ search_destination }}.
+                            </p>
+
+                            <p>
+                                Please select valid bus stops in the correct route order.
+                            </p>
+
+                        </div>
+
+                    {% endif %}
+
+                </div>
+
+            {% endif %}
+
+        </section>
+
+        
+        <!-- ROUTE INFORMATION -->
+
+        <h2 class="section-title">Bus Route Information</h2>
+
+        <section class="route-info" id="tracking">
+
+            <div class="route-heading">
+
+                <h3>🚌 Route {{ routes.0.route_number }}</h3>
+
+                <span class="route-badge">CHENNAI DEMO</span>
+
+            </div>
+
+            <div class="route-endpoints">
+
+                <div class="endpoint-card">
+
+                    <h4>🟢 Starting Point / Origin</h4>
+
+                    <p>{{ routes.0.source }}</p>
+
+                </div>
+
+                <div class="endpoint-card">
+
+                    <h4>🔴 Destination</h4>
+
+                    <p>{{ routes.0.destination }}</p>
+
+                </div>
+
+            </div>
+
+            <div class="stop-list">
+
+                <h3>Bus Stop Details</h3>
+
+                <ol>
+
+                    {% for stop in routes.0.stops.all %}
+                        <li>{{ stop.stop_name }}</li>
+                    {% endfor %}
+
+                </ol>
+
+            </div>
+
+        </section>
+
+        <!-- LIVE BUS INFORMATION -->
+
+        <h2 class="section-title">Live Bus Information</h2>
+
+        <section class="bus-live-info">
+
+            <div class="live-card">
+                <h3>🟢 Origin</h3>
+                <p id="routeOrigin">{{ routes.0.source }}</p>
+            </div>
+
+            <div class="live-card">
+                <h3>🔴 Destination</h3>
+                <p id="routeDestination">{{ routes.0.destination }}</p>
+            </div>
+
+            <div class="live-card">
+                <h3>🚌 Bus Status</h3>
+                <p id="liveBusStatus">Ready to Start</p>
+            </div>
+
+            <div class="live-card">
+                <h3>📍 Next Stop</h3>
+                <p id="nextBusStop">--</p>
+            </div>
+
+            <div class="live-card">
+                <h3>⏱ Estimated Arrival</h3>
+                <p id="busETA">-- minutes</p>
+            </div>
+
+        </section>
+
+        <!-- BUS CONTROLS -->
+
+        <h2 class="section-title">Bus Tracking Controls</h2>
+
+        <div class="bus-controls">
+
+            <button onclick="startBus()">▶ Start Bus</button>
+
+            <button class="pause" onclick="pauseBus()">⏸ Pause</button>
+
+            <button class="reset" onclick="resetBus()">↺ Reset</button>
+
+        </div>
+
+        <p id="busStatus">Bus Status: Ready to Start</p>
+
+        <!-- MAP -->
+
+        <h2 class="section-title">Live Bus Location Map</h2>
+
+        <section class="map-section">
+
+            <div id="busMap"></div>
+
+        </section>
+
+        {% else %}
+
+        <section class="card">
+
+            <h2>No Chennai route available</h2>
+
+            <p>Please add a bus route in the database.</p>
+
+        </section>
+
+        {% endif %}
+
+        <div class="footer">
+
+            © 2026 SmartBus | AI-Based Public Transport Monitoring System
+
+        </div>
+
+    </main>
+
+</div>
+<!-- LEAFLET JAVASCRIPT -->
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+<!-- BUS STOP DATA FROM DJANGO -->
+
+{{ bus_stops|json_script:"busStopData" }}
+
+<script>
+
+// ========================================
+// 1. GLOBAL VARIABLES
+// ========================================
+
+let busMap;
+let busMarker;
+let routeLine;
+
+let currentSegment = 0;
+let progress = 0;
+
+let animationFrame = null;
+let isMoving = false;
+
+let speed = 0.0005;
+
+let stopCoordinates = [];
+
+let stopMarkers = [];
+
+let busIcon = L.divIcon({
+
+    className: "moving-bus-icon",
+
+    html: `
+        <div style="
+            font-size:32px;
+            background:white;
+            border-radius:50%;
+            padding:5px;
+            box-shadow:0 2px 8px rgba(0,0,0,0.3);
+        ">
+            🚌
+        </div>
+    `,
+
+    iconSize: [45, 45],
+
+    iconAnchor: [22, 22]
+
+});
+
+
+// ========================================
+// 2. LOAD BUS STOP COORDINATES
+// ========================================
+
+const stopDataElement = document.getElementById("busStopData");
+
+if (stopDataElement) {
+
+    const stops = JSON.parse(stopDataElement.textContent);
+
+    stopCoordinates = stops.map(stop => ({
+
+        name: stop.stop_name,
+
+        lat: Number(stop.latitude),
+
+        lng: Number(stop.longitude)
+
+    }));
+
+}
+
+
+// ========================================
+// 3. INITIALIZE MAP
+// ========================================
+
+function initializeBusMap() {
+
+    const mapElement = document.getElementById("busMap");
+
+    if (!mapElement || stopCoordinates.length === 0) {
+        return;
+    }
+
+    busMap = L.map("busMap").setView(
+
+        [
+            stopCoordinates[0].lat,
+            stopCoordinates[0].lng
+        ],
+
+        12
+
+    );
+
+
+    // MAP TILE LAYER
+
+    L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
+        {
+
+            attribution: "Tiles © Esri"
+
+        }
+
+    ).addTo(busMap);
+
+
+    // ADD BUS STOP MARKERS
+
+    stopCoordinates.forEach((stop, index) => {
+
+        const marker = L.marker(
+
+            [stop.lat, stop.lng]
+
+        ).addTo(busMap);
+
+        marker.bindPopup(
+
+            `<b>Stop ${index + 1}</b><br>${stop.name}`
+
+        );
+
+        stopMarkers.push(marker);
+
+    });
+
+
+    // DRAW ROUTE LINE
+
+    const routePoints = stopCoordinates.map(stop => [
+
+        stop.lat,
+        stop.lng
+
+    ]);
+
+    routeLine = L.polyline(
+
+        routePoints,
+
+        {
+
+            color: "#087F70",
+
+            weight: 5,
+
+            opacity: 0.8
+
+        }
+
+    ).addTo(busMap);
+
+
+    // INITIAL BUS MARKER
+
+    busMarker = L.marker(
+
+        [
+
+            stopCoordinates[0].lat,
+
+            stopCoordinates[0].lng
+
+        ],
+
+        {
+
+            icon: busIcon
+
+        }
+
+    ).addTo(busMap);
+
+
+    busMarker.bindPopup("SmartBus Location");
+
+
+    busMap.fitBounds(routeLine.getBounds(), {
+
+        padding: [40, 40]
+
+    });
+
+
+    updateLiveInformation();
+
+}
+
+
+// ========================================
+// 4. UPDATE BUS LOCATION
+// ========================================
+
+function moveBus() {
+
+    if (!isMoving || !busMap || !busMarker) {
+
+        return;
+
+    }
+
+    if (currentSegment >= stopCoordinates.length - 1) {
+
+        isMoving = false;
+
+        document.getElementById("liveBusStatus").innerText =
+            "Destination Reached";
+
+        document.getElementById("busStatus").innerText =
+            "Bus Status: Destination Reached";
+
+        return;
+
+    }
+
+
+    const startStop = stopCoordinates[currentSegment];
+
+    const endStop = stopCoordinates[currentSegment + 1];
+
+
+    progress += speed;
+
+
+    if (progress >= 1) {
+
+        progress = 0;
+
+        currentSegment++;
+
+        updateLiveInformation();
+
+    }
+
+
+    const currentLat =
+
+        startStop.lat +
+
+        (endStop.lat - startStop.lat) * progress;
+
+
+    const currentLng =
+
+        startStop.lng +
+
+        (endStop.lng - startStop.lng) * progress;
+
+
+    busMarker.setLatLng([currentLat, currentLng]);
+
+
+    busMap.panTo(
+
+        [currentLat, currentLng],
+
+        {
+
+            animate: true,
+
+            duration: 0.5
+
+        }
+
+    );
+
+
+    updateLiveInformation();
+
+
+    animationFrame = requestAnimationFrame(moveBus);
+
+}
+
+
+// ========================================
+// 5. START BUS
+// ========================================
+
+function startBus() {
+
+    if (!busMap || stopCoordinates.length < 2) {
+
+        alert("Bus route is not available.");
+
+        return;
+
+    }
+
+    if (currentSegment >= stopCoordinates.length - 1) {
+
+        alert("Bus has already reached its destination. Click Reset.");
+
+        return;
+
+    }
+
+    if (isMoving) {
+
+        return;
+
+    }
+
+    isMoving = true;
+
+
+    document.getElementById("liveBusStatus").innerText =
+        "Bus Moving";
+
+    document.getElementById("busStatus").innerText =
+        "Bus Status: Moving";
+
+
+    animationFrame = requestAnimationFrame(moveBus);
+
+}
+
+
+// ========================================
+// 6. PAUSE BUS
+// ========================================
+
+function pauseBus() {
+
+    isMoving = false;
+
+
+    if (animationFrame !== null) {
+
+        cancelAnimationFrame(animationFrame);
+
+        animationFrame = null;
+
+    }
+
+
+    document.getElementById("liveBusStatus").innerText =
+        "Bus Paused";
+
+    document.getElementById("busStatus").innerText =
+        "Bus Status: Paused";
+
+}
+
+
+// ========================================
+// 7. RESET BUS
+// ========================================
+
+function resetBus() {
+
+    isMoving = false;
+
+
+    if (animationFrame !== null) {
+
+        cancelAnimationFrame(animationFrame);
+
+        animationFrame = null;
+
+    }
+
+
+    currentSegment = 0;
+
+    progress = 0;
+
+
+    if (busMarker && stopCoordinates.length > 0) {
+
+        busMarker.setLatLng([
+
+            stopCoordinates[0].lat,
+
+            stopCoordinates[0].lng
+
+        ]);
+
+        busMap.setView(
+
+            [
+
+                stopCoordinates[0].lat,
+
+                stopCoordinates[0].lng
+
+            ],
+
+            12
+
+        );
+
+    }
+
+
+    document.getElementById("liveBusStatus").innerText =
+        "Ready to Start";
+
+    document.getElementById("busStatus").innerText =
+        "Bus Status: Ready to Start";
+
+
+    updateLiveInformation();
+
+}
+
+
+// ========================================
+// 8. CALCULATE DISTANCE
+// ========================================
+
+function calculateDistance(lat1, lon1, lat2, lon2) {
+
+    const earthRadius = 6371;
+
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+
+
+    const a =
+
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+
+        Math.cos(lat1 * Math.PI / 180) *
+
+        Math.cos(lat2 * Math.PI / 180) *
+
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+
+
+    const c = 2 * Math.atan2(
+
+        Math.sqrt(a),
+
+        Math.sqrt(1 - a)
+
+    );
+
+
+    return earthRadius * c;
+
+}
+
+
+// ========================================
+// 9. UPDATE NEXT STOP AND ETA
+// ========================================
+
+function updateLiveInformation() {
+
+    if (stopCoordinates.length === 0) {
+
+        return;
+
+    }
+
+
+    let nextStopIndex = currentSegment + 1;
+
+
+    if (nextStopIndex >= stopCoordinates.length) {
+
+        nextStopIndex = stopCoordinates.length - 1;
+
+    }
+
+
+    const nextStop = stopCoordinates[nextStopIndex];
+
+
+    document.getElementById("nextBusStop").innerText =
+        nextStop.name;
+
+
+    const currentStop = stopCoordinates[currentSegment];
+
+
+    const distance = calculateDistance(
+
+        currentStop.lat,
+
+        currentStop.lng,
+
+        nextStop.lat,
+
+        nextStop.lng
+
+    );
+
+
+    // DEMO SPEED: 25 KM/H
+
+    const speedKmph = 25;
+
+
+    const remainingDistance = distance * (1 - progress);
+
+
+    const eta = Math.ceil(
+
+        (remainingDistance / speedKmph) * 60
+
+    );
+
+
+    document.getElementById("busETA").innerText =
+
+        eta + " minutes";
+
+
+}
+
+
+// ========================================
+// 10. FIND YOUR BUS
+// ========================================
+
+function searchPassengerRoute() {
+
+    const origin = document.getElementById("originInput")
+
+        .value.trim().toLowerCase();
+
+
+    const destination = document.getElementById("destinationInput")
+
+        .value.trim().toLowerCase();
+
+
+    const result = document.getElementById("routeSearchResult");
+
+
+    const arrivalAlert = document.getElementById("busArrivalAlert");
+
+
+    arrivalAlert.style.display = "none";
+
+
+    if (!origin || !destination) {
+
+        result.innerHTML =
+            "<p>Please enter both starting point and destination.</p>";
+
+        return;
+
+    }
+
+
+    const originIndex = stopCoordinates.findIndex(
+
+        stop => stop.name.toLowerCase() === origin
+
+    );
+
+
+    const destinationIndex = stopCoordinates.findIndex(
+
+        stop => stop.name.toLowerCase() === destination
+
+    );
+
+
+    if (originIndex === -1 || destinationIndex === -1) {
+
+        result.innerHTML =
+            "<p>Starting point or destination not found. Please select a valid bus stop.</p>";
+
+        return;
+
+    }
+
+
+    if (originIndex >= destinationIndex) {
+
+        result.innerHTML =
+            "<p>Please select a destination that comes after your starting point on this route.</p>";
+
+        return;
+
+    }
+
+
+    let selectedStops = stopCoordinates.slice(
+
+        originIndex,
+
+        destinationIndex + 1
+
+    );
+
+
+    let stopNames = selectedStops.map(
+
+        stop => stop.name
+
+    );
+
+
+    result.innerHTML = `
+
+        <div class="card">
+
+            <h3>Available Bus Route</h3>
+
+            <p><strong>From:</strong> ${stopNames[0]}</p>
+
+            <p><strong>To:</strong> ${stopNames[stopNames.length - 1]}</p>
+
+            <p><strong>Total Stops:</strong> ${stopNames.length}</p>
+
+            <p><strong>Bus:</strong> {{ routes.0.bus.bus_number }}</p>
+
+            <p><strong>Route:</strong> {{ routes.0.route_number }}</p>
+
+            <p><strong>Stops:</strong> ${stopNames.join(" → ")}</p>
+
+        </div>
+
+    `;
+
+
+    busMap.fitBounds(
+
+        L.latLngBounds(
+
+            selectedStops.map(stop => [
+
+                stop.lat,
+
+                stop.lng
+
+            ])
+
+        ),
+
+        {
+
+            padding: [40, 40]
+
+        }
+
+    );
+
+
+    arrivalAlert.style.display = "flex";
+
+
+    document.getElementById("arrivalAlertMessage").innerText =
+
+        "Your selected route is available. Bus: {{ routes.0.bus.bus_number }}";
+
+}
+
+
+// ========================================
+// 11. AUTOMATIC PASSENGER AND CROWD REFRESH
+// ========================================
+
+async function refreshLiveBusData() {
+
+    try {
+
+        const response = await fetch("/api/live-data/");
+
+
+        if (!response.ok) {
+
+            throw new Error("Unable to fetch live bus data.");
+
+        }
+
+
+        const data = await response.json();
+
+
+        if (!data.success) {
+
+            return;
+
+        }
+
+
+        const crowdLevel = document.getElementById("crowdLevel");
+
+        const passengerCount = document.getElementById("passengerCount");
+
+        const busCapacity = document.getElementById("busCapacity");
+
+        const crowdMessage = document.getElementById("crowdMessage");
+
+        const crowdIndicator = document.getElementById("crowdIndicator");
+
+        const progressBar = document.getElementById("crowdProgressBar");
+
+        const alertMessage = document.getElementById("crowdAlertMessage");
+        // PASSENGER NOTIFICATION
+
+const passengerNotification =
+    document.getElementById("passengerNotification");
+
+const notificationText =
+    document.getElementById("notificationText");
+
+const notificationIcon =
+    document.getElementById("notificationIcon");
+
+if (passengerNotification && notificationText) {
+
+    if (data.crowd_status === "High") {
+
+        passengerNotification.style.display = "flex";
+
+        passengerNotification.classList.add("high");
+
+        notificationIcon.innerText = "🚨";
+
+        notificationText.innerText =
+            "High Crowd Alert! This bus is overcrowded. Please plan your journey carefully.";
+
+    } else {
+
+        passengerNotification.style.display = "none";
+
+        passengerNotification.classList.remove("high");
+    }
+}
+        // AI CROWD PREDICTION
+
+const predictedPassengers =
+    document.getElementById("predictedPassengers");
+
+const predictedOccupancy =
+    document.getElementById("predictedOccupancy");
+
+const predictedCrowdStatus =
+    document.getElementById("predictedCrowdStatus");
+
+const predictionMessage =
+    document.getElementById("predictionMessage");
+
+if (predictedPassengers) {
+    predictedPassengers.innerText =
+        data.predicted_passengers + " / " + data.capacity;
+}
+
+if (predictedOccupancy) {
+    predictedOccupancy.innerText =
+        data.predicted_occupancy + "%";
+}
+
+if (predictedCrowdStatus) {
+    predictedCrowdStatus.innerText =
+        data.predicted_crowd_status;
+}
+
+if (predictionMessage) {
+    predictionMessage.innerText =
+        data.prediction_message;
+}
+
+
+        if (crowdLevel) {
+
+            crowdLevel.innerText =
+
+                data.crowd_status + " (" +
+
+                data.occupancy_percentage + "%)";
+
+        }
+
+
+        if (passengerCount) {
+
+            passengerCount.innerText = data.passengers;
+
+        }
+
+
+        if (busCapacity) {
+
+            busCapacity.innerText = data.capacity;
+
+        }
+
+
+        if (crowdMessage) {
+
+            crowdMessage.innerText = data.crowd_message;
+
+        }
+
+
+        if (crowdIndicator) {
+
+            crowdIndicator.innerText = data.crowd_status;
+
+
+            crowdIndicator.className = "crowd-indicator";
+
+
+            if (data.crowd_status === "Low") {
+
+                crowdIndicator.classList.add("crowd-low");
+
+            }
+
+            else if (data.crowd_status === "Medium") {
+
+                crowdIndicator.classList.add("crowd-medium");
+
+            }
+
+            else {
+
+                crowdIndicator.classList.add("crowd-high");
+
+            }
+
+        }
+
+
+        if (progressBar) {
+
+            progressBar.style.width =
+
+                Math.min(data.occupancy_percentage, 100) + "%";
+
+
+            if (data.crowd_status === "Low") {
+
+                progressBar.style.background = "#10B981";
+
+            }
+
+            else if (data.crowd_status === "Medium") {
+
+                progressBar.style.background = "#F59E0B";
+
+            }
+
+            else {
+
+                progressBar.style.background = "#EF4444";
+
+            }
+
+        }
+
+
+        if (alertMessage) {
+
+            alertMessage.innerText =
+
+                data.crowd_status === "High"
+
+                    ? "⚠ Heavy crowd! Limited seats available."
+
+                    : "";
+
+        }
+
+
+    }
+
+    catch (error) {
+
+        console.error("Live bus data refresh error:", error);
+
+    }
+
+}
+
+
+// ========================================
+// 12. PAGE INITIALIZATION
+// ========================================
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    initializeBusMap();
+
+    refreshLiveBusData();
+
+    setInterval(refreshLiveBusData, 5000);
+
+});
+
+</script>
+
+</body>
+</html>

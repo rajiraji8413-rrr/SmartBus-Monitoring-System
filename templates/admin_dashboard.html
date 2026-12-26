@@ -1,0 +1,648 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>SmartBus Admin Dashboard</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #111827;
+            color: #f9fafb;
+        }
+
+        .sidebar {
+            width: 230px;
+            height: 100vh;
+            position: fixed;
+            background: #090e19;
+            padding: 25px;
+            color: white;
+        }
+
+        .sidebar h2 {
+            color: #ff7900;
+        }
+
+        .sidebar a {
+            display: block;
+            color: #e5e7eb;
+            padding: 15px 10px;
+            text-decoration: none;
+            border-radius: 8px;
+        }
+
+        .sidebar a:hover {
+            background: #ff7900;
+            color: white;
+        }
+
+        .main {
+            margin-left: 230px;
+            padding: 30px;
+        }
+
+        .main h1 {
+            color: #ff7900;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .card {
+            background: #1f2937;
+            padding: 22px;
+            border-radius: 15px;
+            border-top: 4px solid #ff7900;
+        }
+
+        .card h2 {
+            font-size: 32px;
+            color: #ff7900;
+        }
+
+        .panel {
+            margin-top: 25px;
+            background: #1f2937;
+            padding: 22px;
+            border-radius: 15px;
+            overflow-x: auto;
+        }
+
+        .panel h2 {
+            color: #ff7900;
+        }
+
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 25px;
+            margin-top: 20px;
+        }
+
+        .chart-box {
+            min-width: 0;
+            padding: 15px;
+            background: #111827;
+            border-radius: 12px;
+        }
+
+        .chart-box canvas {
+            max-height: 300px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 650px;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #374151;
+        }
+
+        th {
+            background: #374151;
+            color: #ff7900;
+        }
+
+        input[type="number"] {
+            width: 80px;
+            padding: 9px;
+            border: 1px solid #6b7280;
+            border-radius: 6px;
+        }
+
+        button {
+            background: #ff7900;
+            color: white;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background: #e56d00;
+        }
+
+        .update-form {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .message {
+            padding: 12px;
+            background: #374151;
+            border-left: 4px solid #ff7900;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .crowd-status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .low {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        /* REPORT DOWNLOAD BUTTONS */
+
+        .report-buttons {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            margin-top: 20px;
+        }
+
+        .report-btn {
+            display: inline-block;
+            padding: 13px 22px;
+            border-radius: 8px;
+            text-decoration: none;
+            color: white;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .pdf-btn {
+            background: #dc2626;
+        }
+
+        .pdf-btn:hover {
+            background: #b91c1c;
+        }
+
+        .excel-btn {
+            background: #16a34a;
+        }
+
+        .excel-btn:hover {
+            background: #15803d;
+        }
+
+        @media (max-width: 900px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .analytics-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 650px) {
+            .sidebar {
+                position: static;
+                width: 100%;
+                height: auto;
+            }
+
+            .main {
+                margin-left: 0;
+                padding: 15px;
+            }
+
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- SIDEBAR -->
+
+<div class="sidebar">
+
+    <h2>SmartBus Admin</h2>
+
+    <a href="{% url 'admin_dashboard' %}">Dashboard</a>
+    <a href="/admin/bus_routes/bus/">Manage Buses</a>
+    <a href="/admin/bus_routes/route/">Manage Routes</a>
+    <a href="/admin/bus_routes/busstop/">Manage Bus Stops</a>
+    <a href="/admin/">Django Admin</a>
+    <a href="/dashboard/">Passenger Dashboard</a>
+
+</div>
+
+<!-- MAIN CONTENT -->
+
+<div class="main">
+
+    <h1>Admin Dashboard</h1>
+
+    <p>Welcome to SmartBus Monitoring System</p>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="cards">
+
+        <div class="card">
+            Total Buses
+            <h2>{{ total_buses }}</h2>
+        </div>
+
+        <div class="card">
+            Total Routes
+            <h2>{{ total_routes }}</h2>
+        </div>
+
+        <div class="card">
+            Total Stops
+            <h2>{{ total_stops }}</h2>
+        </div>
+
+        <div class="card">
+            Total Passengers
+            <h2>{{ total_passengers }}</h2>
+        </div>
+
+    </div>
+
+    <!-- REPORT DOWNLOADS -->
+
+    <div class="panel">
+
+        <h2>📥 Download Reports</h2>
+
+        <p>Download the latest SmartBus system reports.</p>
+
+        <div class="report-buttons">
+
+            <a href="{% url 'download_bus_report_pdf' %}"
+               class="report-btn pdf-btn">
+                📄 Download PDF Report
+            </a>
+
+            <a href="{% url 'download_bus_report_excel' %}"
+               class="report-btn excel-btn">
+                📊 Download Excel Report
+            </a>
+
+        </div>
+
+    </div>
+
+    <!-- ADMIN ANALYTICS -->
+
+    <div class="panel">
+
+        <h2>📊 Admin Analytics Dashboard</h2>
+
+        <div class="analytics-grid">
+
+            <div class="chart-box">
+                <h3>Bus Crowd Analysis</h3>
+                <canvas id="crowdChart"></canvas>
+            </div>
+
+            <div class="chart-box">
+                <h3>Passenger Capacity Analysis</h3>
+                <canvas id="passengerChart"></canvas>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- BUS DETAILS -->
+
+    <div class="panel">
+
+        <h2>Bus Details</h2>
+
+        <table>
+
+            <tr>
+                <th>Bus Number</th>
+                <th>Bus Name</th>
+                <th>Capacity</th>
+                <th>Passengers</th>
+                <th>Crowd Level</th>
+                <th>Update Passengers</th>
+            </tr>
+
+            {% for bus in buses %}
+
+            <tr>
+
+                <td>{{ bus.bus_number }}</td>
+                <td>{{ bus.bus_name }}</td>
+                <td>{{ bus.capacity }}</td>
+                <td>{{ bus.current_passengers }}</td>
+
+                <td>
+                    <span class="crowd-status"
+                          data-passengers="{{ bus.current_passengers }}"
+                          data-capacity="{{ bus.capacity }}">
+                        Calculating...
+                    </span>
+                </td>
+
+                <td>
+
+                    <form method="POST"
+                          action="{% url 'update_passengers' bus.id %}"
+                          class="update-form">
+
+                        {% csrf_token %}
+
+                        <input type="number"
+                               name="current_passengers"
+                               value="{{ bus.current_passengers }}"
+                               min="0"
+                               max="{{ bus.capacity }}"
+                               required>
+
+                        <button type="submit">Update</button>
+
+                    </form>
+
+                </td>
+
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="6">No buses available</td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+    </div>
+
+    <!-- ROUTE DETAILS -->
+
+    <div class="panel">
+
+        <h2>Route Details</h2>
+
+        <table>
+
+            <tr>
+                <th>Route</th>
+                <th>Source</th>
+                <th>Destination</th>
+                <th>Bus</th>
+            </tr>
+
+            {% for route in routes %}
+
+            <tr>
+                <td>{{ route.route_number }}</td>
+                <td>{{ route.source }}</td>
+                <td>{{ route.destination }}</td>
+                <td>{{ route.bus.bus_number }}</td>
+            </tr>
+
+            {% empty %}
+
+            <tr>
+                <td colspan="4">No routes available</td>
+            </tr>
+
+            {% endfor %}
+
+        </table>
+
+    </div>
+
+</div>
+
+<!-- JAVASCRIPT -->
+
+<script>
+
+    // CROWD STATUS CALCULATION
+
+    document.querySelectorAll(".crowd-status").forEach(function(element) {
+
+        const passengers = Number(element.dataset.passengers);
+        const capacity = Number(element.dataset.capacity);
+
+        if (capacity <= 0) {
+            element.textContent = "N/A";
+            return;
+        }
+
+        const percentage = (passengers / capacity) * 100;
+
+        let status;
+        let statusClass;
+
+        if (percentage <= 40) {
+            status = "Low";
+            statusClass = "low";
+        }
+        else if (percentage <= 75) {
+            status = "Medium";
+            statusClass = "medium";
+        }
+        else {
+            status = "High";
+            statusClass = "high";
+        }
+
+        element.textContent =
+            status + " (" + percentage.toFixed(1) + "%)";
+
+        element.classList.add(statusClass);
+
+    });
+
+
+    // ADMIN ANALYTICS
+
+    const crowdElements =
+        document.querySelectorAll(".crowd-status");
+
+    let lowCount = 0;
+    let mediumCount = 0;
+    let highCount = 0;
+
+    let totalPassengers = 0;
+    let totalCapacity = 0;
+
+    crowdElements.forEach(function(element) {
+
+        const passengers = Number(element.dataset.passengers);
+        const capacity = Number(element.dataset.capacity);
+
+        totalPassengers += passengers;
+        totalCapacity += capacity;
+
+        if (capacity <= 0) {
+            return;
+        }
+
+        const percentage = (passengers / capacity) * 100;
+
+        if (percentage <= 40) {
+            lowCount++;
+        }
+        else if (percentage <= 75) {
+            mediumCount++;
+        }
+        else {
+            highCount++;
+        }
+
+    });
+
+
+    // CROWD DOUGHNUT CHART
+
+    const crowdCanvas = document.getElementById("crowdChart");
+
+    if (crowdCanvas && typeof Chart !== "undefined") {
+
+        new Chart(crowdCanvas, {
+
+            type: "doughnut",
+
+            data: {
+                labels: ["Low", "Medium", "High"],
+
+                datasets: [{
+                    data: [lowCount, mediumCount, highCount],
+
+                    backgroundColor: [
+                        "#22c55e",
+                        "#f59e0b",
+                        "#ef4444"
+                    ],
+
+                    borderWidth: 2
+                }]
+            },
+
+            options: {
+                responsive: true,
+
+                plugins: {
+                    legend: {
+                        position: "bottom",
+                        labels: {
+                            color: "#ffffff"
+                        }
+                    }
+                }
+            }
+
+        });
+
+    }
+
+
+    // PASSENGER CAPACITY BAR CHART
+
+    const passengerCanvas =
+        document.getElementById("passengerChart");
+
+    if (passengerCanvas && typeof Chart !== "undefined") {
+
+        new Chart(passengerCanvas, {
+
+            type: "bar",
+
+            data: {
+                labels: ["Passengers", "Available Seats"],
+
+                datasets: [{
+                    label: "Passenger Statistics",
+
+                    data: [
+                        totalPassengers,
+                        Math.max(0, totalCapacity - totalPassengers)
+                    ],
+
+                    backgroundColor: [
+                        "#ff7900",
+                        "#22c55e"
+                    ],
+
+                    borderRadius: 8
+                }]
+            },
+
+            options: {
+                responsive: true,
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        ticks: {
+                            color: "#ffffff"
+                        },
+                        grid: {
+                            color: "#374151"
+                        }
+                    },
+                    x: {
+                        ticks: {
+                            color: "#ffffff"
+                        },
+                        grid: {
+                            color: "#374151"
+                        }
+                    }
+                },
+
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            }
+
+        });
+
+    }
+
+</script>
+
+</body>
+</html>
